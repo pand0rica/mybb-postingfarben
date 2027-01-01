@@ -3,7 +3,7 @@
 ## Identität
 - **Name:** Postcolors
 - **Codename / Dateiname:** `postcolors` (Präfix: `postcolors_`)
-- **Version:** 2.1.0 (kompletter Neubau, ersetzt 1.x)
+- **Version:** 2.2.0 (kompletter Neubau, ersetzt 1.x)
 - **Entwickelt von:** pand0rica
 - **Kurzbeschreibung:** Postingfarben pro Spieler*in und Theme, Teamfarben, Namens-Tags
   (`<sarah>…</sarah>`), MyCode `[pc]`, Editor-Button und automatische Färbung wörtlicher Rede.
@@ -45,6 +45,12 @@ automatisch (wörtliche Rede). Zusätzlich verwaltet das Team globale Teamfarben
 | `postcolors_teams` | Teamfarben | `teamid` PK, `title`, `slug` UNIQUE (Haupt-Slug), `tag` UNIQUE (Haupt-Tag, utf8mb4_bin, klein), `disporder`, `active` |
 | `postcolors_teamaliases` | Weitere Slugs/Tags eines Teams | `teamid`, `kind` (`slug`/`tag`), `value` (utf8mb4_bin, klein), `disporder`; PK (`kind`,`value`) |
 | `postcolors_teamcolors` | Farben pro Team | `teamid`, `tid` (0 = Master), `color`; PK (`teamid`,`tid`) |
+
+Zusätzlich die Spalte `posts.postcolors_nospeech` TINYINT: automatische Färbung für diesen
+Beitrag aus. Sie kommt bei allen Ansichten mit `p.*` ohne Zusatzquery mit (Portal und
+Bearbeiten-Vorschau schlagen per `get_post()` nach). Umgeschaltet per Kasten unter dem Beitrag
+(Template `postcolors_postbit_speech`, POST `misc.php?action=postcolors_speech`; nur Person des
+Beitrags oder Mods mit `caneditposts`).
 
 Farbe immer `#RRGGBB` (Großbuchstaben). Auflösung: Theme-Farbe → Master → keine.
 
@@ -97,7 +103,7 @@ Theme-Löschung/-Änderung, Profilfeld-Änderung, Settings-Änderung).
 | `datahandler_user_update` | Cache neu bauen, wenn das Namens-Profilfeld sich ändert |
 | `datahandler_user_delete_end` | Daten gelöschter Hauptaccounts entfernen |
 | `usercp_start`, `usercp_menu` | UserCP-Seite `usercp.php?action=postcolors` |
-| `misc_start` | Alte Adresse `misc.php?action=postcolors` → 301 auf `postcolors.php` |
+| `misc_start` | Alte Adresse `misc.php?action=postcolors` → 301 auf `postcolors.php`; POST `postcolors_speech` (Schalter pro Beitrag) |
 | `admin_config_menu`, `admin_config_action_handler`, `admin_config_permissions` | ACP-Modul |
 | `admin_style_themes_delete_commit`, `admin_style_themes_edit_stylesheet_*_commit`, `admin_style_themes_add_commit`, `admin_style_themes_import_commit`, `admin_style_themes_duplicate_commit` | Farbzeilen entfernen / Cache neu |
 | `admin_config_settings_change_commit` | Cache neu (CSS hängt an Settings) |
