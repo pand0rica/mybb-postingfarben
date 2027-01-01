@@ -11,7 +11,7 @@ if (!defined('IN_MYBB')) {
     die('Direct initialization of this file is not allowed.');
 }
 
-define('POSTCOLORS_VERSION', '2.1.0');
+define('POSTCOLORS_VERSION', '2.2.0');
 define('POSTCOLORS_DIR', MYBB_ROOT . 'inc/plugins/postcolors/');
 
 /* =====================================================================================
@@ -140,6 +140,7 @@ function postcolors_install(): void
         ) {$charset}");
     }
     postcolors_create_alias_table();
+    postcolors_add_post_column();
 
     postcolors_install_settings();
     rebuild_settings();
@@ -163,6 +164,10 @@ function postcolors_uninstall(): void
         if ($db->table_exists($table)) {
             $db->drop_table($table);
         }
+    }
+
+    if ($db->field_exists('postcolors_nospeech', 'posts')) {
+        $db->drop_column('posts', 'postcolors_nospeech');
     }
 
     $db->delete_query('settings', "name LIKE 'postcolors\\_%'");
@@ -293,6 +298,16 @@ function postcolors_create_alias_table(): void
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }
 
+/** Flag on the post itself: every view that selects p.* gets it without an extra query. */
+function postcolors_add_post_column(): void
+{
+    global $db;
+
+    if (!$db->field_exists('postcolors_nospeech', 'posts')) {
+        $db->add_column('posts', 'postcolors_nospeech', 'TINYINT(1) NOT NULL DEFAULT 0');
+    }
+}
+
 /**
  * Idempotente Schema-Migrationen für Bestandsinstallationen.
  */
@@ -300,6 +315,9 @@ function postcolors_upgrade_schema(): void
 {
     global $db;
     require_once POSTCOLORS_DIR . 'core/bootstrap.php';
+
+    // 2.2.0: automatic colouring can be switched off per post
+    postcolors_add_post_column();
 
     // 2.1.0: several slugs / name tags per team colour (additional ones live in this table)
     postcolors_create_alias_table();
@@ -570,6 +588,77 @@ function postcolors_render_author_pid(): int
 }
 
 /**
+ * pid of the author if direct speech is coloured automatically in this place, otherwise 0.
+ * Parameters as in postcolors_apply_speech().
+ */
+function postcolors_speech_pid(int $author_uid, int $fid = 0, bool $is_pm = false): int
+{
+    global $mybb;
+
+    if ($author_uid <= 0 || !postcolors_enabled() || empty($mybb->settings['postcolors_speech_allowed'])) {
+        return 0;
+    }
+    if ($is_pm) {
+        if (empty($mybb->settings['postcolors_speech_pm'])) {
+            return 0;
+        }
+    } elseif ($fid !== 0) {
+        $forums = trim((string)($mybb->settings['postcolors_speech_forums'] ?? '-1'));
+        if ($forums !== '-1') {
+            if ($forums === '' || $fid < 0 || !in_array($fid, array_map('intval', explode(',', $forums)), true)) {
+                return 0;
+            }
+        }
+    }
+
+    $data = postcolors_data();
+    $pid = postcolors_resolve_pid($author_uid);
+    return isset($data['speech'][$pid]) ? $pid : 0;
+}
+
+/** Has automatic colouring been switched off for this post? Only for views without the column. */
+function postcolors_post_nospeech(int $post_id): bool
+{
+    $post = $post_id > 0 ? get_post($post_id) : false;
+    return !empty($post['postcolors_nospeech']);
+}
+
+/** The author (with any linked account) and moderators of the forum may switch the colouring. */
+function postcolors_may_toggle_speech(int $author_uid, int $fid): bool
+{
+    global $mybb;
+
+    $uid = (int)($mybb->user['uid'] ?? 0);
+    if ($uid <= 0 || $author_uid <= 0) {
+        return false;
+    }
+    return postcolors_resolve_pid($uid) === postcolors_resolve_pid($author_uid) || is_moderator($fid, 'caneditposts');
+}
+
+/** Box below a post to switch automatic colouring off; empty if it does not concern this viewer/post. */
+function postcolors_speech_box(array $post, int $fid): string
+{
+    global $mybb, $lang, $templates;
+
+    // Without the column (files updated, plugin not yet re-activated) there is nothing to store.
+    if (!array_key_exists('postcolors_nospeech', $post) || (int)($post['pid'] ?? 0) <= 0) {
+        return '';
+    }
+    $author = (int)($post['uid'] ?? 0);
+    if (postcolors_speech_pid($author, $fid) <= 0 || !postcolors_may_toggle_speech($author, $fid)) {
+        return '';
+    }
+
+    $lang->load('postcolors');
+    $box_pid = (int)$post['pid'];
+    $box_key = generate_post_check(); // $mybb->post_code is not set in xmlhttp.php
+    $box_checked = empty($post['postcolors_nospeech']) ? '' : ' checked="checked"';
+    $box = '';
+    eval('$box = "' . $templates->get('postcolors_postbit_speech') . '";');
+    return $box;
+}
+
+/**
  * Färbt wörtliche Rede im fertig geparsten HTML eines Beitrags/einer PN.
  *
  * @param string $html       geparster Text
@@ -579,29 +668,11 @@ function postcolors_render_author_pid(): int
  */
 function postcolors_apply_speech(string $html, int $author_uid, int $fid = 0, bool $is_pm = false): string
 {
-    global $mybb;
-
-    if ($html === '' || $author_uid <= 0 || !postcolors_enabled() || empty($mybb->settings['postcolors_speech_allowed'])) {
+    $pid = $html === '' ? 0 : postcolors_speech_pid($author_uid, $fid, $is_pm);
+    if ($pid <= 0) {
         return $html;
     }
-    if ($is_pm) {
-        if (empty($mybb->settings['postcolors_speech_pm'])) {
-            return $html;
-        }
-    } elseif ($fid !== 0) {
-        $forums = trim((string)($mybb->settings['postcolors_speech_forums'] ?? '-1'));
-        if ($forums !== '-1') {
-            if ($forums === '' || $fid < 0 || !in_array($fid, array_map('intval', explode(',', $forums)), true)) {
-                return $html;
-            }
-        }
-    }
-
     $data = postcolors_data();
-    $pid = postcolors_resolve_pid($author_uid);
-    if (!isset($data['speech'][$pid])) {
-        return $html;
-    }
     postcolors_boot();
     require_once POSTCOLORS_DIR . 'core/SpeechDetector.php';
     require_once POSTCOLORS_DIR . 'core/SpeechColorizer.php';
@@ -643,7 +714,9 @@ function postcolors_global_start(): void
     $lang->load('postcolors');
 
     if (defined('THIS_SCRIPT') && isset($GLOBALS['templatelist'])) {
-        if (THIS_SCRIPT === 'usercp.php') {
+        if (in_array(THIS_SCRIPT, ['showthread.php', 'newreply.php'], true)) {
+            $GLOBALS['templatelist'] .= ',postcolors_postbit_speech';
+        } elseif (THIS_SCRIPT === 'usercp.php') {
             $GLOBALS['templatelist'] .= ',postcolors_usercp,postcolors_usercp_row,postcolors_usercp_tag,postcolors_usercp_speech';
         } elseif (THIS_SCRIPT === 'postcolors.php') {
             $GLOBALS['templatelist'] .= ',postcolors_list,postcolors_list_content,postcolors_list_team,postcolors_list_player,postcolors_list_empty,postcolors_list_themeselect';
@@ -804,13 +877,23 @@ function postcolors_current_fid(array $post): int
 function postcolors_postbit(&$post)
 {
     if (is_array($post) && isset($post['message'])) {
-        $post['message'] = postcolors_apply_speech((string)$post['message'], (int)($post['uid'] ?? 0), postcolors_current_fid($post));
+        $fid = postcolors_current_fid($post);
+        if (empty($post['postcolors_nospeech'])) {
+            $post['message'] = postcolors_apply_speech((string)$post['message'], (int)($post['uid'] ?? 0), $fid);
+        }
+        $post['message'] .= postcolors_speech_box($post, $fid);
     }
     return $post;
 }
 
 function postcolors_postbit_prev(&$post)
 {
+    global $mybb;
+    // Preview while editing: the preview array is built from the form, so look the post up.
+    if (defined('THIS_SCRIPT') && THIS_SCRIPT === 'editpost.php'
+        && postcolors_post_nospeech($mybb->get_input('pid', MyBB::INPUT_INT))) {
+        return $post;
+    }
     if (is_array($post) && isset($post['message'])) {
         $isPm = defined('THIS_SCRIPT') && THIS_SCRIPT === 'private.php';
         $post['message'] = postcolors_apply_speech((string)$post['message'], (int)($post['uid'] ?? 0), $isPm ? 0 : postcolors_current_fid($post), $isPm);
@@ -837,15 +920,17 @@ function postcolors_postbit_announcement(&$post)
 function postcolors_threadreview(): void
 {
     global $post;
-    if (is_array($post)) {
+    if (is_array($post) && empty($post['postcolors_nospeech'])) {
         postcolors_set_speech_context((int)($post['uid'] ?? 0), postcolors_current_fid($post));
     }
 }
 
 function postcolors_portal_announcement(): void
 {
-    global $announcement;
-    if (is_array($announcement)) {
+    global $announcement, $posts;
+    // The portal query does not select the column, so look the first post up.
+    $post_id = (int)($posts[$announcement['tid'] ?? 0]['pid'] ?? 0);
+    if (is_array($announcement) && !postcolors_post_nospeech($post_id)) {
         postcolors_set_speech_context((int)($announcement['uid'] ?? 0), (int)($announcement['fid'] ?? 0));
     }
 }
@@ -853,7 +938,7 @@ function postcolors_portal_announcement(): void
 function postcolors_printthread_post(): void
 {
     global $postrow;
-    if (is_array($postrow) && isset($postrow['message'])) {
+    if (is_array($postrow) && isset($postrow['message']) && empty($postrow['postcolors_nospeech'])) {
         $postrow['message'] = postcolors_apply_speech((string)$postrow['message'], (int)($postrow['uid'] ?? 0), postcolors_current_fid($postrow));
     }
 }
@@ -861,7 +946,7 @@ function postcolors_printthread_post(): void
 function postcolors_archive_post(): void
 {
     global $post;
-    if (is_array($post) && isset($post['message'])) {
+    if (is_array($post) && isset($post['message']) && empty($post['postcolors_nospeech'])) {
         $post['message'] = postcolors_apply_speech((string)$post['message'], (int)($post['uid'] ?? 0), postcolors_current_fid($post));
     }
 }
@@ -869,7 +954,7 @@ function postcolors_archive_post(): void
 function postcolors_search_post(): void
 {
     global $post, $prev;
-    if (is_array($post) && is_string($prev) && $prev !== '') {
+    if (is_array($post) && is_string($prev) && $prev !== '' && empty($post['postcolors_nospeech'])) {
         $prev = postcolors_apply_speech($prev, (int)($post['uid'] ?? 0), (int)($post['fid'] ?? 0));
     }
 }
@@ -891,7 +976,12 @@ function postcolors_xmlhttp_update_post(): void
 {
     global $post;
     if (is_array($post) && isset($post['message'])) {
-        $post['message'] = postcolors_apply_speech((string)$post['message'], (int)($post['uid'] ?? 0), (int)($post['fid'] ?? 0));
+        $fid = (int)($post['fid'] ?? 0);
+        if (empty($post['postcolors_nospeech'])) {
+            $post['message'] = postcolors_apply_speech((string)$post['message'], (int)($post['uid'] ?? 0), $fid);
+        }
+        // Quick edit replaces the whole message container, so the box has to be sent again.
+        $post['message'] .= postcolors_speech_box($post, $fid);
     }
 }
 
@@ -1003,6 +1093,9 @@ function postcolors_usercp_start(): void
 function postcolors_misc_start(): void
 {
     global $mybb;
+    if ($mybb->get_input('action') === 'postcolors_speech') {
+        postcolors_toggle_speech();
+    }
     if ($mybb->get_input('action') !== 'postcolors') {
         return;
     }
@@ -1010,6 +1103,36 @@ function postcolors_misc_start(): void
     $tid = $mybb->get_input('tid', MyBB::INPUT_INT);
     header('Location: ' . $mybb->settings['bburl'] . '/postcolors.php' . ($tid > 0 ? '?tid=' . $tid : ''), true, 301);
     exit;
+}
+
+/** POST misc.php?action=postcolors_speech: switches automatic colouring for one post. */
+function postcolors_toggle_speech(): void
+{
+    global $mybb, $db, $lang;
+
+    if ($mybb->request_method !== 'post') {
+        error_no_permission();
+    }
+    verify_post_check($mybb->get_input('my_post_key'));
+    $lang->load('postcolors');
+
+    $post = get_post($mybb->get_input('pid', MyBB::INPUT_INT));
+    if (!postcolors_enabled() || !$post || !$db->field_exists('postcolors_nospeech', 'posts')) {
+        error($lang->postcolors_speech_invalid);
+    }
+    $fid = (int)$post['fid'];
+    $permissions = forum_permissions($fid);
+    if (empty($permissions['canview']) || empty($permissions['canviewthreads'])
+        || !postcolors_may_toggle_speech((int)$post['uid'], $fid)) {
+        error_no_permission();
+    }
+    check_forum_password($fid);
+
+    $db->update_query('posts', [
+        'postcolors_nospeech' => $mybb->get_input('nospeech', MyBB::INPUT_INT) === 1 ? 1 : 0,
+    ], 'pid = ' . (int)$post['pid']);
+
+    redirect(get_post_link((int)$post['pid'], (int)$post['tid']) . '#pid' . (int)$post['pid'], $lang->postcolors_speech_saved);
 }
 
 /* =====================================================================================

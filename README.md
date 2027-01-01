@@ -17,6 +17,10 @@ speech. The team manages global team colours (houses, factions, groups) in the A
 3. ACP → Configuration → Settings → **Postcolors** → set at least the *player name profile
    field* (ID of the custom profile field that holds the name of the person who plays).
 
+## Update from 2.x
+Upload the new files, then ACP → Plugins → Postcolors → **deactivate and activate once** (creates
+new tables/columns).
+
 ## Upgrade from 1.x
 Version 2.0 is a complete rewrite. Your colours are taken over by a migration in the ACP;
 posts are **not** changed – `<sarah>…</sarah>` keeps working.
@@ -55,6 +59,12 @@ User CP → **Posting colours** (`usercp.php?action=postcolors`).
   »…«, «…», "…", “…”, ‚…‘, '…') and/or an own pair. Everything between the marks, including the
   marks, is shown in your colour – without any code in the text. With several pairs, outer
   double quotes are coloured first, so nested quotes („… ‚…‘ …“) are coloured once.
+
+**Switching it off for one post:** below every post that is coloured automatically, its author
+(with any linked account) and moderators of the forum see the checkbox *Do not colour direct
+speech automatically in this post*. It only affects the automatic colouring – name tags and
+`[pc]` stay coloured – and does not change the stored text. Not available for private messages
+and forum announcements.
 
 Everything is saved with one button and applies to all your linked accounts at once.
 
@@ -128,7 +138,7 @@ cache.
 
 ## Uninstallation
 ACP → Configuration → Plugins → **Postcolors** → Deactivate, then Uninstall. This removes all
-tables, settings, templates, the template group, the stylesheet and the cache.
+tables, the column `posts.postcolors_nospeech`, settings, templates, the template group, the stylesheet and the cache.
 
 ## Changelog
 See [CHANGELOG.md](CHANGELOG.md).

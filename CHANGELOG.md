@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.0] – 2027-01-01
+
+### New
+- **Switch below a post** to turn off the automatic colouring of direct speech for this one post.
+  Visible to the author (with all linked accounts) and moderators of the forum; the stored text
+  is not changed. New column `posts.postcolors_nospeech` (created on activation – deactivate and
+  activate once after updating).
+
 ## [2.1.0] – 2026-11-22
 
 ### New
