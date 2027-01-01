@@ -80,8 +80,6 @@ $l['postcolors_editor_mine'] = 'My colour';
 $l['postcolors_editor_none'] = 'You have not set a colour yet.';
 $l['postcolors_editor_teams'] = 'Team colours';
 
-// Switch below a post
+// Option in the post forms
+$l['postcolors_speech_heading'] = 'Direct speech:';
 $l['postcolors_speech_off'] = 'Do not colour direct speech automatically in this post';
-$l['postcolors_speech_save'] = 'Save';
-$l['postcolors_speech_saved'] = 'The setting for this post has been saved.';
-$l['postcolors_speech_invalid'] = 'This setting cannot be changed for the post.';

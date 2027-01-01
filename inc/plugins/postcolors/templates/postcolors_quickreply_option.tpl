@@ -1,0 +1,1 @@
+<br /><input type="hidden" name="postcolors_speech_form" value="1" /><label><input type="checkbox" class="checkbox" name="postcolors_nospeech" value="1"{$option_checked} /> {$lang->postcolors_speech_off}</label>

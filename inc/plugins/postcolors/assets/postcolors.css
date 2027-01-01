@@ -184,21 +184,3 @@
 .postcolors_dropdown .postcolors_swatch {
 	margin-right: 6px;
 }
-
-/* Switch below a post: automatic colouring on/off */
-.postcolors_speech_toggle {
-	margin-top: 12px;
-	padding: 4px 8px;
-	border: 1px solid rgba(127, 127, 127, 0.35);
-	border-radius: 3px;
-	font-size: 11px;
-	opacity: 0.8;
-}
-
-.postcolors_speech_toggle form {
-	margin: 0;
-}
-
-.postcolors_speech_toggle input {
-	vertical-align: middle;
-}

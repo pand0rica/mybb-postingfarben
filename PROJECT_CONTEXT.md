@@ -48,9 +48,11 @@ automatisch (wörtliche Rede). Zusätzlich verwaltet das Team globale Teamfarben
 
 Zusätzlich die Spalte `posts.postcolors_nospeech` TINYINT: automatische Färbung für diesen
 Beitrag aus. Sie kommt bei allen Ansichten mit `p.*` ohne Zusatzquery mit (Portal und
-Bearbeiten-Vorschau schlagen per `get_post()` nach). Umgeschaltet per Kasten unter dem Beitrag
-(Template `postcolors_postbit_speech`, POST `misc.php?action=postcolors_speech`; nur Person des
-Beitrags oder Mods mit `caneditposts`).
+Bearbeiten-Vorschau schlagen per `get_post()` nach). Gesetzt wird sie nur von der schreibenden
+Person selbst per Häkchen in den Formularen (Templates `postcolors_postoption_row` an
+`$postoptions`, `postcolors_quickreply_option` an `$closeoption`; keine Template-Edits).
+Das versteckte Feld `postcolors_speech_form` sagt, dass das Formular die Option hatte – ohne es
+(Schnell-Bearbeiten, Mod-Bearbeitung) bleibt der gespeicherte Wert.
 
 Farbe immer `#RRGGBB` (Großbuchstaben). Auflösung: Theme-Farbe → Master → keine.
 
@@ -102,8 +104,10 @@ Theme-Löschung/-Änderung, Profilfeld-Änderung, Settings-Änderung).
 | `datahandler_post_validate_post`, `datahandler_post_validate_thread`, `datahandler_pm_validate` | `[pc]` → `[pc=pX]` vor dem Speichern |
 | `datahandler_user_update` | Cache neu bauen, wenn das Namens-Profilfeld sich ändert |
 | `datahandler_user_delete_end` | Daten gelöschter Hauptaccounts entfernen |
+| `newreply_end`, `newthread_end`, `editpost_end`, `showthread_linear`, `showthread_threaded` | Häkchen „nicht automatisch färben“ |
+| `datahandler_post_insert_post_end`, `…_insert_thread_end`, `…_insert_merge`, `…_update_end` | Häkchen speichern |
 | `usercp_start`, `usercp_menu` | UserCP-Seite `usercp.php?action=postcolors` |
-| `misc_start` | Alte Adresse `misc.php?action=postcolors` → 301 auf `postcolors.php`; POST `postcolors_speech` (Schalter pro Beitrag) |
+| `misc_start` | Alte Adresse `misc.php?action=postcolors` → 301 auf `postcolors.php` |
 | `admin_config_menu`, `admin_config_action_handler`, `admin_config_permissions` | ACP-Modul |
 | `admin_style_themes_delete_commit`, `admin_style_themes_edit_stylesheet_*_commit`, `admin_style_themes_add_commit`, `admin_style_themes_import_commit`, `admin_style_themes_duplicate_commit` | Farbzeilen entfernen / Cache neu |
 | `admin_config_settings_change_commit` | Cache neu (CSS hängt an Settings) |
