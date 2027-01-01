@@ -80,8 +80,6 @@ $l['postcolors_editor_mine'] = 'Meine Farbe';
 $l['postcolors_editor_none'] = 'Du hast noch keine Farbe festgelegt.';
 $l['postcolors_editor_teams'] = 'Teamfarben';
 
-// Switch below a post
+// Option in the post forms
+$l['postcolors_speech_heading'] = 'Wörtliche Rede:';
 $l['postcolors_speech_off'] = 'Wörtliche Rede in diesem Beitrag nicht automatisch färben';
-$l['postcolors_speech_save'] = 'Speichern';
-$l['postcolors_speech_saved'] = 'Die Einstellung für diesen Beitrag wurde gespeichert.';
-$l['postcolors_speech_invalid'] = 'Diese Einstellung kann für den Beitrag nicht geändert werden.';

@@ -60,11 +60,12 @@ User CP → **Posting colours** (`usercp.php?action=postcolors`).
   marks, is shown in your colour – without any code in the text. With several pairs, outer
   double quotes are coloured first, so nested quotes („… ‚…‘ …“) are coloured once.
 
-**Switching it off for one post:** below every post that is coloured automatically, its author
-(with any linked account) and moderators of the forum see the checkbox *Do not colour direct
-speech automatically in this post*. It only affects the automatic colouring – name tags and
-`[pc]` stay coloured – and does not change the stored text. Not available for private messages
-and forum announcements.
+**Switching it off for one post:** when replying, starting a thread, quick replying or editing,
+authors who use the automatic colouring see the checkbox *Do not colour direct speech
+automatically in this post* below the message. Only the author (with any linked account) can set
+it – moderators editing the post do not change it. It only affects the automatic colouring (name
+tags and `[pc]` stay coloured) and does not change the stored text. Quick edit keeps the choice.
+Not available for private messages and forum announcements.
 
 Everything is saved with one button and applies to all your linked accounts at once.
 
